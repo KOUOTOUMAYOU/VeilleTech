@@ -1,0 +1,7 @@
+.env
+*.env
+*credentials*.json
+*secret*.json
+service-account*.json
+.obsidian/workspace*
+.DS_Store
