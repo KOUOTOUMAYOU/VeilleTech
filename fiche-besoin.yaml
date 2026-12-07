@@ -1,0 +1,40 @@
+# fiche-besoin.yaml : veille vulnérabilités, parc web et serveurs
+sujet: "Vulnérabilités exploitées et avis de sécurité sur un parc Web & Serveurs"
+specialite: Cybersécurité
+destinataire: "RSSI et équipe d'administration systèmes & web"
+decision: "Corriger les failles critiques avant l'échéance, dans l'ordre du risque (patch immédiat vs mise à jour planifiée)"
+
+perimetre:
+  produits:
+    - Apache
+    - nginx
+    - PHP
+    - Drupal
+    - WordPress
+    - OpenSSH
+    - Debian
+    - Ubuntu
+    - Linux
+  mots_cles:
+    - RCE
+    - unauthenticated
+    - exploited
+    - ransomware
+    - privilege escalation
+    - zero-day
+    - critical
+  exclusions:
+    - produits absents du parc (Windows, macOS, Cisco, Fortinet, Android)
+    - preuves de concept (PoC) non confirmées par une source primaire
+    - vulnérabilités déjà corrigées ou versions obsolètes non utilisées
+    - articles promotionnels ou sans identifiant CVE
+
+sources:
+  - "CISA KEV (catalogue JSON, quotidien — preuve d'exploitation)"
+  - "CERT-FR (flux RSS avis et alertes, quotidien — contexte FR/ANSSI)"
+  - "NVD NIST (API REST 2.0 — score CVSS et descriptif technique)"
+  - "GitHub Security Advisories (API/flux — dépendances PHP/web)"
+
+frequence: "Quotidienne (collecte n8n à 8h00), alerte immédiate si vulnérabilité exploitée sur un produit du parc"
+livrable: "Brief hebdomadaire le lundi (publié sur Notion + notification Telegram/Discord) + alerte immédiate si urgent"
+revue: "Mensuelle avec le destinataire (ajustement des produits et exclusions)"
