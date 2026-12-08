@@ -1,0 +1,766 @@
+{
+  "name": "Veille Cyber B3 - Collecte quotidienne",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "367350a6-c47a-4263-a409-362a66eeadc5",
+      "name": "Chaque jour à 8h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        128
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "fb96949b-070e-4b94-a315-4f8e7a0fb4cf",
+      "name": "Lancer à la main",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "49d9d574-2be1-4d78-9c58-d6f3497b7c54",
+      "name": "Catalogue CISA KEV (JSON)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        288,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const limite = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);\nconst vulns = $input.first().json.vulnerabilities || [];\nreturn vulns\n  .filter(v => v.dateAdded >= limite)\n  .map(v => ({\n    json: {\n      source: 'CISA KEV',\n      type: 'vulnérabilité',\n      titre: `${v.cveID} : ${v.vulnerabilityName}`,\n      lien: `https://nvd.nist.gov/vuln/detail/${v.cveID}`,\n      date: v.dateAdded,\n      resume: v.shortDescription || ''\n    }\n  }));"
+      },
+      "id": "dcc8b50f-5ab5-4e2c-a474-1d1c9ad62c6e",
+      "name": "KEV : 7 derniers jours",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.cert.ssi.gouv.fr/avis/feed/",
+        "options": {}
+      },
+      "id": "3490dd96-ca0a-465d-808a-d43b0c6621cf",
+      "name": "Flux RSS CERT-FR",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        288,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cert-source",
+              "name": "source",
+              "value": "CERT-FR",
+              "type": "string"
+            },
+            {
+              "id": "cert-type",
+              "name": "type",
+              "value": "avis",
+              "type": "string"
+            },
+            {
+              "id": "cert-titre",
+              "name": "titre",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "cert-lien",
+              "name": "lien",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            },
+            {
+              "id": "cert-date",
+              "name": "date",
+              "value": "={{ ($json.isoDate || $json.pubDate || $now.toISO()).slice(0, 10) }}",
+              "type": "string"
+            },
+            {
+              "id": "cert-resume",
+              "name": "resume",
+              "value": "={{ $json.contentSnippet || $json.content || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "de4cde71-f331-41d0-97d8-dfb5e548f747",
+      "name": "Normaliser CERT-FR",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/advisories?per_page=25",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "n8n-veille-cyber-b3"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "f2a3189d-8142-4b13-8fd0-f7b8f581b326",
+      "name": "API GitHub Advisories (JSON)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        288,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nreturn items.map(item => {\n  const a = item.json;\n  const id = a.cve_id || a.ghsa_id || 'Advisory';\n  return {\n    json: {\n      source: 'GitHub Advisories',\n      type: 'advisory',\n      titre: `${id} (${a.severity || 'unknown'}) : ${a.summary || ''}`,\n      lien: a.html_url || '',\n      date: (a.published_at || '').slice(0, 10),\n      resume: (a.description || a.summary || '').slice(0, 500)\n    }\n  };\n});"
+      },
+      "id": "53e9d48d-868e-4e90-8fe6-68a5e105af5e",
+      "name": "Normaliser GitHub Advisories",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "188872ac-9a92-4c72-98fa-62b0faadc44a",
+      "name": "Regrouper les 3 sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        768,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-date-7j",
+              "leftValue": "={{ $json.date }}",
+              "rightValue": "={{ $now.minus({ days: 7 }).toFormat('yyyy-MM-dd') }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "afterOrEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1a5e801a-46a1-4842-8072-ce447452da58",
+      "name": "Moins de 7 jours",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        976,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.lien }}",
+        "options": {}
+      },
+      "id": "e1f628cc-cc7c-4579-b178-3f700de10b0b",
+      "name": "Déjà vu ?",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.source }} | {{ $json.titre }} : {{ $json.resume }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "urgent",
+              "description": "Vulnérabilité exploitée (CISA KEV), RCE, ou faille critique touchant un produit de notre parc Web & Serveurs : Apache, nginx, PHP, Drupal, WordPress, OpenSSH, Debian, Ubuntu, Linux."
+            },
+            {
+              "category": "a_lire",
+              "description": "Avis de sécurité, mise à jour ou vulnérabilité modérée pouvant concerner notre parc Web & Serveurs (Apache, nginx, PHP, Drupal, WordPress, OpenSSH, Linux) sans preuve d'exploitation immédiate."
+            },
+            {
+              "category": "hors_sujet",
+              "description": "Produit absent de notre parc (Windows, macOS, Cisco, Fortinet, Android, iOS, bibliothèques frontend JS sans lien serveur) ou information sans impact sur notre infrastructure."
+            }
+          ]
+        },
+        "options": {
+          "fallback": "discard"
+        }
+      },
+      "id": "adf72225-8b5d-4506-9614-024fa5ec22c0",
+      "name": "Classer avec l'IA",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        224
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cat-urgent",
+              "name": "categorie_ia",
+              "value": "urgent",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "cea72b32-bb8e-43a1-9740-95a713509f5a",
+      "name": "Marquer urgent",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1952,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cat-alire",
+              "name": "categorie_ia",
+              "value": "à lire",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "8fce4ed1-daed-42b5-b0c1-2fa092de9104",
+      "name": "Marquer à lire",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1952,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cat-hs",
+              "name": "categorie_ia",
+              "value": "hors sujet",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "d574fb4c-d160-417e-9c8d-2824a4588dcb",
+      "name": "Marquer hors sujet",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1952,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "7173225905",
+        "text": "=🚨 *ALERTE VEILLE URGENTE*\n\n*Source :* {{ $json.source }}\n*Date :* {{ $json.date }}\n*Titre :* {{ $json.titre }}\n*Lien :* {{ $json.lien }}\n\n_Raison : classé urgent par l'IA selon la fiche besoin (Parc Web & Serveurs)._",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "456bc04b-0d90-4023-b5b5-9d0fa05a6f87",
+      "name": "Alerte Telegram (Urgent)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2208,
+        0
+      ],
+      "webhookId": "774304cf-9560-400a-b664-0e57aa39ecc2",
+      "credentials": {
+        "telegramApi": {
+          "id": "eWnZrSiZpDan6Jho",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1NOuJ8WjJ2M3vhxOPLeKAi0PCtiUpAuwPHbBtV0VYc44",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $json.date }}",
+            "source": "={{ $json.source }}",
+            "titre": "={{ $json.titre }}",
+            " lien": "={{ $json.lien }}",
+            "categorie_ia": "={{ $json.categorie_ia }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "titre",
+              "displayName": "titre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " lien",
+              "displayName": " lien",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "categorie_ia",
+              "displayName": "categorie_ia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " score ",
+              "displayName": " score ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "commentaire",
+              "displayName": "commentaire",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e37ab31d-a1bc-4834-9c4a-f318e5223ba8",
+      "name": "Ajouter au registre (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2208,
+        240
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8mi8Smxlj0CVvWIx",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1600,
+        432
+      ],
+      "id": "5b18741d-4d89-4ded-ad38-1bb3a3aa4d8a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "wzjfAZYR9Yx2pXjM",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": 12
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        224
+      ],
+      "id": "2f4f8f8a-c4a7-4139-b38f-63132d99ec57",
+      "name": "Limit"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chaque jour à 8h": {
+      "main": [
+        [
+          {
+            "node": "Catalogue CISA KEV (JSON)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flux RSS CERT-FR",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "API GitHub Advisories (JSON)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lancer à la main": {
+      "main": [
+        [
+          {
+            "node": "Catalogue CISA KEV (JSON)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flux RSS CERT-FR",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "API GitHub Advisories (JSON)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Catalogue CISA KEV (JSON)": {
+      "main": [
+        [
+          {
+            "node": "KEV : 7 derniers jours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KEV : 7 derniers jours": {
+      "main": [
+        [
+          {
+            "node": "Regrouper les 3 sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flux RSS CERT-FR": {
+      "main": [
+        [
+          {
+            "node": "Normaliser CERT-FR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser CERT-FR": {
+      "main": [
+        [
+          {
+            "node": "Regrouper les 3 sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "API GitHub Advisories (JSON)": {
+      "main": [
+        [
+          {
+            "node": "Normaliser GitHub Advisories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser GitHub Advisories": {
+      "main": [
+        [
+          {
+            "node": "Regrouper les 3 sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Regrouper les 3 sources": {
+      "main": [
+        [
+          {
+            "node": "Moins de 7 jours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Moins de 7 jours": {
+      "main": [
+        [
+          {
+            "node": "Déjà vu ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Déjà vu ?": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classer avec l'IA": {
+      "main": [
+        [
+          {
+            "node": "Marquer urgent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marquer à lire",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marquer hors sujet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marquer urgent": {
+      "main": [
+        [
+          {
+            "node": "Alerte Telegram (Urgent)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Ajouter au registre (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marquer à lire": {
+      "main": [
+        [
+          {
+            "node": "Ajouter au registre (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marquer hors sujet": {
+      "main": [
+        [
+          {
+            "node": "Ajouter au registre (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classer avec l'IA",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Classer avec l'IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "60faca4f-485e-4ba4-ad1d-4a10a75e97ff",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9756e695138638c8845c61dac1973c565d56bc95e4e3e1a4ad7f8f9a17882ff3"
+  },
+  "nodeGroups": [],
+  "id": "2rj77Gwylugx5mbU",
+  "tags": []
+}
