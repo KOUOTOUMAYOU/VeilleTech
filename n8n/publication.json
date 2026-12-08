@@ -2,25 +2,26 @@
   "name": "Veille Cyber B3 - Publication Notion",
   "nodes": [
     {
-      "parameters": {
-        "triggerOn": "folder",
-        "path": "/home/node/veille/valides",
-        "events": [
-          "add"
-        ],
-        "options": {}
-      },
-      "id": "trigger-valides-folder",
-      "name": "Nouveau brief dans valides/",
-      "type": "n8n-nodes-base.localFileTrigger",
+      "parameters": {},
+      "id": "trigger-manuel-publication",
+      "name": "Lancer à la main",
+      "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        0,
-        200
-      ]
+      "position": [0, 200]
     },
     {
       "parameters": {
+        "jsCode": "const fileName = 'brief-2026-12-08.md';\nreturn [{\n  json: {\n    path: '/home/node/veille/valides/' + fileName,\n    fileName\n  }\n}];"
+      },
+      "id": "code-nom-fichier",
+      "name": "Nom du brief à publier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [260, 200]
+    },
+    {
+      "parameters": {
+        "operation": "read",
         "fileSelector": "={{ $json.path }}",
         "options": {}
       },
@@ -28,44 +29,36 @@
       "name": "Lire le brief validé",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
-      "position": [
-        240,
-        200
-      ]
+      "position": [520, 200]
     },
     {
       "parameters": {
         "operation": "text",
+        "binaryPropertyName": "data",
         "options": {}
       },
       "id": "extract-brief-text",
       "name": "Extraire le texte Markdown",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
-      "position": [
-        480,
-        200
-      ]
+      "position": [760, 200]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first();\nconst text = item.json.data || '';\nconst fullPath = $('Nouveau brief dans valides/').item.json.path || '';\nconst fileName = fullPath.split('/').pop() || 'brief.md';\n\n// Ignorer .gitkeep\nif (fileName === '.gitkeep') {\n  return [];\n}\n\n// Extraire le titre (# ...) ou le nom du fichier\nconst titleMatch = text.match(/^#\\s+(.+)$/m);\nconst titre = titleMatch ? titleMatch[1].trim() : fileName.replace('.md', '');\n\n// Extraire la date/semaine depuis le nom de fichier (brief-AAAA-MM-JJ.md)\nconst dateMatch = fileName.match(/(\\d{4}-\\d{2}-\\d{2})/);\nconst semaine = dateMatch ? dateMatch[1] : new Date().toISOString().slice(0, 10);\n\n// Compter les lignes sous ## Urgent\nlet nbUrgents = 0;\nconst urgentSection = text.split(/##\\s*Urgent/i)[1];\nif (urgentSection) {\n  const beforeNextSection = urgentSection.split(/\\n##\\s+/)[0];\n  const bullets = beforeNextSection.match(/^\\s*-\\s+/gm);\n  nbUrgents = bullets ? bullets.length : 0;\n}\n\nreturn [{\n  json: {\n    fileName,\n    titre,\n    semaine,\n    nb_urgents: nbUrgents,\n    lien_github: `https://github.com/kiyotaka-sudo/VeilleTech/blob/main/valides/${fileName}`,\n    contenu: text.slice(0, 1900)\n  }\n}];"
+        "jsCode": "const item = $input.first();\nconst text = item.json.data || '';\nconst fileName = $('Nom du brief à publier').item.json.fileName || 'brief.md';\n\nif (fileName === '.gitkeep') return [];\n\nconst titleMatch = text.match(/^#\\s+(.+)$/m);\nconst titre = titleMatch ? titleMatch[1].trim() : fileName.replace('.md', '');\n\nconst dateMatch = fileName.match(/(\\d{4}-\\d{2}-\\d{2})/);\nconst semaine = dateMatch ? dateMatch[1] : new Date().toISOString().slice(0, 10);\n\nlet nbUrgents = 0;\nconst urgentSection = text.split(/##\\s*Urgent/i)[1];\nif (urgentSection) {\n  const beforeNext = urgentSection.split(/\\n##\\s+/)[0];\n  const bullets = beforeNext.match(/^\\s*-\\s+/gm);\n  nbUrgents = bullets ? bullets.length : 0;\n}\n\nreturn [{\n  json: {\n    fileName,\n    titre,\n    semaine,\n    nb_urgents: nbUrgents,\n    lien_github: 'https://github.com/kiyotaka-sudo/VeilleTech/blob/main/valides/' + fileName,\n    contenu: text.slice(0, 1900)\n  }\n}];"
       },
       "id": "code-parse-brief",
       "name": "Préparer les infos du brief",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        720,
-        200
-      ]
+      "position": [1000, 200]
     },
     {
       "parameters": {
         "resource": "databasePage",
         "databaseId": {
           "__rl": true,
-          "value": "42f54ae9ea888080b8c7cfce32cdef51",
+          "value": "430a4dcbdbff80929da9de4d56a81502",
           "mode": "id"
         },
         "title": "={{ $json.titre }}",
@@ -75,6 +68,7 @@
         "blockUi": {
           "blockValues": [
             {
+              "type": "paragraph",
               "textContent": "={{ $json.contenu }}"
             }
           ]
@@ -85,10 +79,7 @@
       "name": "Publier dans Notion (Briefs)",
       "type": "n8n-nodes-base.notion",
       "typeVersion": 2.2,
-      "position": [
-        980,
-        200
-      ]
+      "position": [1240, 200]
     },
     {
       "parameters": {
@@ -102,10 +93,7 @@
       "name": "Notifier Telegram (Brief publié)",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [
-        1240,
-        200
-      ],
+      "position": [1480, 200],
       "credentials": {
         "telegramApi": {
           "id": "eWnZrSiZpDan6Jho",
@@ -115,60 +103,23 @@
     }
   ],
   "connections": {
-    "Nouveau brief dans valides/": {
-      "main": [
-        [
-          {
-            "node": "Lire le brief validé",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Lancer à la main": {
+      "main": [[{"node": "Nom du brief à publier", "type": "main", "index": 0}]]
+    },
+    "Nom du brief à publier": {
+      "main": [[{"node": "Lire le brief validé", "type": "main", "index": 0}]]
     },
     "Lire le brief validé": {
-      "main": [
-        [
-          {
-            "node": "Extraire le texte Markdown",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{"node": "Extraire le texte Markdown", "type": "main", "index": 0}]]
     },
     "Extraire le texte Markdown": {
-      "main": [
-        [
-          {
-            "node": "Préparer les infos du brief",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{"node": "Préparer les infos du brief", "type": "main", "index": 0}]]
     },
     "Préparer les infos du brief": {
-      "main": [
-        [
-          {
-            "node": "Publier dans Notion (Briefs)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{"node": "Publier dans Notion (Briefs)", "type": "main", "index": 0}]]
     },
     "Publier dans Notion (Briefs)": {
-      "main": [
-        [
-          {
-            "node": "Notifier Telegram (Brief publié)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{"node": "Notifier Telegram (Brief publié)", "type": "main", "index": 0}]]
     }
   },
   "settings": {
