@@ -480,6 +480,9 @@
         2208,
         240
       ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
       "credentials": {
         "googleApi": {
           "id": "8mi8Smxlj0CVvWIx",
@@ -523,7 +526,7 @@
     },
     {
       "parameters": {
-        "amount": 5,
+        "amount": 3,
         "unit": "seconds"
       },
       "type": "n8n-nodes-base.wait",
@@ -533,7 +536,7 @@
         224
       ],
       "id": "wait-5s-gemini-quota",
-      "name": "Attendre 5s (anti-quota)",
+      "name": "Attendre 3s (anti-quota)",
       "webhookId": "wait-5s-anti-quota"
     }
   ],
@@ -770,14 +773,14 @@
         [],
         [
           {
-            "node": "Attendre 5s (anti-quota)",
+            "node": "Attendre 3s (anti-quota)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Attendre 5s (anti-quota)": {
+    "Attendre 3s (anti-quota)": {
       "main": [
         [
           {

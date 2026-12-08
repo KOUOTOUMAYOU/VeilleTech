@@ -35,6 +35,6 @@ sources:
   - "NVD NIST (API REST 2.0 — score CVSS et descriptif technique)"
   - "GitHub Security Advisories (API/flux — dépendances PHP/web)"
 
-frequence: "Quotidienne (collecte n8n à 8h00), alerte immédiate si vulnérabilité exploitée sur un produit du parc"
-livrable: "Brief hebdomadaire le lundi (publié sur Notion + notification Telegram/Discord) + alerte immédiate si urgent"
+frequence: "Quotidienne (collecte n8n à 8h00, export retenus à 12h00), alerte immédiate si vulnérabilité exploitée sur un produit du parc"
+livrable: "Brief quotidien généré à 13h00 (publié sur Notion + notification Telegram après relecture) + alerte immédiate si urgent"
 revue: "Mensuelle avec le destinataire (ajustement des produits et exclusions)"

@@ -6,17 +6,13 @@
         "rule": {
           "interval": [
             {
-              "field": "weeks",
-              "triggerAtDay": [
-                1
-              ],
-              "triggerAtHour": 8
+              "triggerAtHour": 12
             }
           ]
         }
       },
       "id": "trigger-lundi-8h",
-      "name": "Chaque lundi à 8h",
+      "name": "Chaque jour à 12h",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -111,7 +107,7 @@
     }
   ],
   "connections": {
-    "Chaque lundi à 8h": {
+    "Chaque jour à 12h": {
       "main": [
         [
           {
