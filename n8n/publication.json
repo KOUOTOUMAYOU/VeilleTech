@@ -1,0 +1,177 @@
+{
+  "name": "Veille Cyber B3 - Publication Notion",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerOn": "folder",
+        "path": "/home/node/veille/valides",
+        "events": [
+          "add"
+        ],
+        "options": {}
+      },
+      "id": "trigger-valides-folder",
+      "name": "Nouveau brief dans valides/",
+      "type": "n8n-nodes-base.localFileTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $json.path }}",
+        "options": {}
+      },
+      "id": "read-brief-file",
+      "name": "Lire le brief validé",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "id": "extract-brief-text",
+      "name": "Extraire le texte Markdown",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        480,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst text = item.json.data || '';\nconst fullPath = $('Nouveau brief dans valides/').item.json.path || '';\nconst fileName = fullPath.split('/').pop() || 'brief.md';\n\n// Ignorer .gitkeep\nif (fileName === '.gitkeep') {\n  return [];\n}\n\n// Extraire le titre (# ...) ou le nom du fichier\nconst titleMatch = text.match(/^#\\s+(.+)$/m);\nconst titre = titleMatch ? titleMatch[1].trim() : fileName.replace('.md', '');\n\n// Extraire la date/semaine depuis le nom de fichier (brief-AAAA-MM-JJ.md)\nconst dateMatch = fileName.match(/(\\d{4}-\\d{2}-\\d{2})/);\nconst semaine = dateMatch ? dateMatch[1] : new Date().toISOString().slice(0, 10);\n\n// Compter les lignes sous ## Urgent\nlet nbUrgents = 0;\nconst urgentSection = text.split(/##\\s*Urgent/i)[1];\nif (urgentSection) {\n  const beforeNextSection = urgentSection.split(/\\n##\\s+/)[0];\n  const bullets = beforeNextSection.match(/^\\s*-\\s+/gm);\n  nbUrgents = bullets ? bullets.length : 0;\n}\n\nreturn [{\n  json: {\n    fileName,\n    titre,\n    semaine,\n    nb_urgents: nbUrgents,\n    lien_github: `https://github.com/kiyotaka-sudo/VeilleTech/blob/main/valides/${fileName}`,\n    contenu: text.slice(0, 1900)\n  }\n}];"
+      },
+      "id": "code-parse-brief",
+      "name": "Préparer les infos du brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "42f54ae9ea888080b8c7cfce32cdef51",
+          "mode": "id"
+        },
+        "title": "={{ $json.titre }}",
+        "propertiesUi": {
+          "propertyValues": []
+        },
+        "blockUi": {
+          "blockValues": [
+            {
+              "textContent": "={{ $json.contenu }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "notion-create-page",
+      "name": "Publier dans Notion (Briefs)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        980,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "7173225905",
+        "text": "=📢 *Brief de veille publié !*\n\n*Titre :* {{ $('Préparer les infos du brief').item.json.titre }}\n*Semaine :* {{ $('Préparer les infos du brief').item.json.semaine }}\n*Urgents :* {{ $('Préparer les infos du brief').item.json.nb_urgents }}\n*GitHub :* {{ $('Préparer les infos du brief').item.json.lien_github }}\n*Notion :* {{ $json.url || 'Publié dans la base Briefs' }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "telegram-brief-publie",
+      "name": "Notifier Telegram (Brief publié)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1240,
+        200
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "eWnZrSiZpDan6Jho",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Nouveau brief dans valides/": {
+      "main": [
+        [
+          {
+            "node": "Lire le brief validé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le brief validé": {
+      "main": [
+        [
+          {
+            "node": "Extraire le texte Markdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraire le texte Markdown": {
+      "main": [
+        [
+          {
+            "node": "Préparer les infos du brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer les infos du brief": {
+      "main": [
+        [
+          {
+            "node": "Publier dans Notion (Briefs)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publier dans Notion (Briefs)": {
+      "main": [
+        [
+          {
+            "node": "Notifier Telegram (Brief publié)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
