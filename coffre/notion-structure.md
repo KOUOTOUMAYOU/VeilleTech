@@ -1,17 +1,20 @@
-# Structure Notion - Veille Technologique Groupe 8
+# Structure Notion - Veille cybersecurite Groupe 8
 
 Page principale : Veille Technologique - Groupe 8
+Notion ne contient que des contenus valides et publics. Aucun secret dans Notion ni dans ce depot.
+
+## Briefs (base de donnees)
+Proprietes : Titre, Semaine, Nombre d'urgents, Lien GitHub (lien vers le fichier du brief dans GitHub).
 
 ## Radar
-Tableau "Radar des sources" : liste des sujets et sources suivis.
-- Nom : titre de la source ou du sujet
-- Lien : adresse web (URL)
-- Date : date de reperage
-- Statut : avancement (a lire, lu, utilise)
+Base de donnees "Radar" avec deux vues : Table (saisie) et Anneaux (Board regroupe par Anneau).
+Proprietes : Nom, Anneau, Mise a jour.
+Anneaux (securite) : Corriger, Surveiller, Informer, Ecarter.
+Mise a jour a la main apres chaque brief.
 
-## Briefs
-Tableau "Briefs de veille" : syntheses produites par Hermes.
-- Nom : titre du brief
-- Date : date de publication
-- Statut : brouillon ou valide (controle humain)
-- Source : lien d'origine
+## A propos
+Destinataire, Perimetre, Sources principales, Frequence (reprises de fiche-besoin.yaml).
+
+## Connexion n8n
+Connexion Notion interne "veille-n8n", partagee sur la page principale.
+Le jeton n'est jamais stocke dans le depot : il va uniquement dans les credentials de n8n.
