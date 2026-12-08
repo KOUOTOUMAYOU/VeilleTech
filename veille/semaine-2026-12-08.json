@@ -1,0 +1,22 @@
+[
+  {
+    "date": "2026-12-01",
+    "source": "CERT-FR",
+    "titre": "Multiples vulnérabilités dans Shibboleth Service Provider (01 décembre 2026)",
+    "lien": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1648/",
+    "categorie_ia": "à lire",
+    "score": 7,
+    "decision": "retenu",
+    "commentaire": "Service d'authentification web Linux à vérifier sur nos serveurs Apache/nginx"
+  },
+  {
+    "date": "2026-12-01",
+    "source": "CERT-FR",
+    "titre": "Vulnérabilité dans Samba (01 décembre 2026)",
+    "lien": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1650/",
+    "categorie_ia": "à lire",
+    "score": 8,
+    "decision": "retenu",
+    "commentaire": "Service présent sur serveurs Linux/Debian, mise à jour à planifier"
+  }
+]

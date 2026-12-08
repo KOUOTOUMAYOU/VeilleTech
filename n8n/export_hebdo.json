@@ -1,0 +1,173 @@
+{
+  "name": "Veille Cyber B3 - Export hebdomadaire",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "trigger-lundi-8h",
+      "name": "Chaque lundi à 8h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manuel-export",
+      "name": "Lancer à la main",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1NOuJ8WjJ2M3vhxOPLeKAi0PCtiUpAuwPHbBtV0VYc44",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "sheets-lire-registre",
+      "name": "Lire le registre (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        220
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "8mi8Smxlj0CVvWIx",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const limite = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString().slice(0, 10);\nconst rows = $input.all();\n\nreturn rows\n  .map(r => r.json)\n  .filter(row => {\n    const decision = String(row.decision || '').trim().toLowerCase();\n    const date = String(row.date || '').trim();\n    return decision === 'retenu' && date >= limite;\n  })\n  .map(row => ({\n    json: {\n      date: row.date || '',\n      source: row.source || '',\n      titre: row.titre || '',\n      lien: row[' lien'] || row.lien || '',\n      categorie_ia: row.categorie_ia || '',\n      score: row[' score '] || row.score || '',\n      decision: 'retenu',\n      commentaire: row.commentaire || ''\n    }\n  }));"
+      },
+      "id": "code-filtrer-retenus",
+      "name": "Garder les retenus de la semaine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "format": true
+        }
+      },
+      "id": "convert-to-json",
+      "name": "En fichier JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/node/veille/veille/semaine-{{ $now.toFormat('yyyy-MM-dd') }}.json",
+        "options": {}
+      },
+      "id": "write-veille-json",
+      "name": "Écrire dans veille/",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Chaque lundi à 8h": {
+      "main": [
+        [
+          {
+            "node": "Lire le registre (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lancer à la main": {
+      "main": [
+        [
+          {
+            "node": "Lire le registre (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le registre (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Garder les retenus de la semaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Garder les retenus de la semaine": {
+      "main": [
+        [
+          {
+            "node": "En fichier JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "En fichier JSON": {
+      "main": [
+        [
+          {
+            "node": "Écrire dans veille/",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
