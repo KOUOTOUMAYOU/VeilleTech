@@ -509,16 +509,32 @@
     },
     {
       "parameters": {
-        "maxItems": 12
+        "batchSize": 1,
+        "options": {}
       },
-      "type": "n8n-nodes-base.limit",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
       "position": [
         1424,
         224
       ],
       "id": "2f4f8f8a-c4a7-4139-b38f-63132d99ec57",
-      "name": "Limit"
+      "name": "Boucle (1 par 1)"
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1544,
+        224
+      ],
+      "id": "wait-5s-gemini-quota",
+      "name": "Attendre 5s (anti-quota)",
+      "webhookId": "wait-5s-anti-quota"
     }
   ],
   "pinData": {},
@@ -657,7 +673,7 @@
       "main": [
         [
           {
-            "node": "Limit",
+            "node": "Boucle (1 par 1)",
             "type": "main",
             "index": 0
           }
@@ -727,6 +743,17 @@
         ]
       ]
     },
+    "Ajouter au registre (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Boucle (1 par 1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Google Gemini Chat Model": {
       "ai_languageModel": [
         [
@@ -738,7 +765,19 @@
         ]
       ]
     },
-    "Limit": {
+    "Boucle (1 par 1)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Attendre 5s (anti-quota)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendre 5s (anti-quota)": {
       "main": [
         [
           {
