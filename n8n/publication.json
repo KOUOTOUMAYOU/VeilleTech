@@ -120,7 +120,7 @@
     },
     {
       "parameters": {
-        "chatId": "7173225905",
+        "chatId": "-5274796241",
         "text": "=📢 *Brief de veille publié !*\n\n*Titre :* {{ $('Déjà publié ?').item.json.titre }}\n*Semaine :* {{ $('Déjà publié ?').item.json.semaine }}\n*Urgents :* {{ $('Déjà publié ?').item.json.nb_urgents }}\n*GitHub :* {{ $('Déjà publié ?').item.json.lien_github }}\n*Notion :* {{ $json.url || 'Publié dans la base Briefs' }}",
         "additionalFields": {
           "parse_mode": "Markdown"

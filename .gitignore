@@ -3,5 +3,5 @@
 *credentials*.json
 *secret*.json
 service-account*.json
-.obsidian/workspace*
+**/.obsidian/workspace*
 .DS_Store
