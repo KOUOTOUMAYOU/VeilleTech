@@ -18,10 +18,10 @@ n8n (collecte.json) : normalisation (6 champs), filtre < 7j, dédoublonnage, cla
    ├── si urgent ──► Alerte immédiate Telegram
    ▼
 Google Sheets (Registre) ◄── CONTRÔLE HUMAIN 1 : score /10, décision (retenu / écarté), commentaire
-   │  chaque lundi à 8h00
+   │  chaque jour avant 13h00 (ex. 12h00)
    ▼
 n8n (export_hebdo.json) ──► veille/semaine-AAAA-MM-JJ.json
-   │  chaque lundi à 9h00
+   │  chaque jour à 13h00
    ▼
 Hermes Agent (cron + brief-veille)
    ├──► coffre/*.md (fiches Obsidian mises à jour)
@@ -106,24 +106,20 @@ Importer ensuite les trois workflows depuis `n8n/` (`collecte.json`, `export_heb
 2. **Hermes Agent :**
    - Choisir un modèle gratuit via `hermes model` (ex. `nvidia/nemotron-3-ultra-550b-a55b:free` sur OpenRouter).
    - Copier `hermes/skills/brief-veille/SKILL.md` dans le dossier `skills/brief-veille/` de Hermes.
-   - Planifier la tâche hebdomadaire (exécutée chaque lundi à 9h00, 1h après l'export n8n) depuis la racine du dépôt :
-     ```bash
-     hermes cron create "every monday 9:00am" \
-       "Rédige le brief de veille de la semaine avec la compétence brief-veille" \
-       --skill brief-veille \
-       --name "Brief veille lundi" \
-       --deliver telegram
+   - Planifier la tâche quotidienne (exécutée chaque jour à 13h00, après l'export n8n et la qualification) depuis `D:\VeilleTech` :
+     ```powershell
+     hermes cron create "0 13 * * *" "Place-toi dans D:\VeilleTech et redige le brief de veille de la semaine avec la competence brief-veille" --skill brief-veille --name "Brief veille quotidien" --deliver telegram --workdir "D:\VeilleTech" --timezone "Europe/Paris"
      ```
 
 ---
 
-## 4. Mode d'emploi hebdomadaire du binôme
+## 4. Mode d'emploi quotidien du binôme
 
-1. **Quotidien (en alternance) :** ouvrir le registre Google Sheets, attribuer une note sur 10 selon la grille de qualification (`>= 6/10` pour retenir), saisir `retenu` ou `écarté` et un court `commentaire`.
-2. **Lundi 8h00 (n8n) :** `export_hebdo.json` exporte les éléments `retenu` de la semaine dans `veille/semaine-AAAA-MM-JJ.json` (et Ayano pousse le fichier sur GitHub).
-3. **Lundi 9h00 (Hermes) :** la tâche cron lit `veille/semaine-AAAA-MM-JJ.json`, met à jour les fiches dans `coffre/` et génère `brouillons/brief-AAAA-MM-JJ.md`.
+1. **Matin (8h00 – 12h00) :** `collecte.json` collecte à 8h00 puis vous qualifiez le registre Google Sheets (note `/10`, `retenu` ou `écarté`, `commentaire`).
+2. **Avant 13h00 (ex. 12h00, n8n) :** `export_hebdo.json` exporte les éléments `retenu` dans `veille/semaine-AAAA-MM-JJ.json` et Ayano pousse le fichier sur GitHub.
+3. **13h00 (Hermes) :** la tâche cron lit `veille/semaine-AAAA-MM-JJ.json`, met à jour les fiches dans `coffre/` et génère `brouillons/brief-AAAA-MM-JJ.md`.
 4. **Relecture humaine (2 commits distincts obligatoires) :**
-   - **Commit 1 :** ajouter le brouillon brut généré par Hermes dans `brouillons/` et les fiches `coffre/` (`feat(brief): brouillon brut genere par Hermes semaine XX`).
+   - **Commit 1 :** ajouter le brouillon brut généré par Hermes dans `brouillons/` et les fiches `coffre/` (`feat(brief): brouillon brut genere par Hermes AAAA-MM-JJ`).
    - **Relecture :** vérifier chaque lien, identifiant CVE, date et cohérence avec `fiche-besoin.yaml`, corriger si nécessaire et signer `relu par : <Nom>`.
-   - **Commit 2 :** déplacer le fichier avec `git mv brouillons/brief-AAAA-MM-JJ.md valides/brief-AAAA-MM-JJ.md` et commiter (`docs(brief): relecture, corrections et validation semaine XX`).
+   - **Commit 2 :** déplacer le fichier avec `git mv brouillons/brief-AAAA-MM-JJ.md valides/brief-AAAA-MM-JJ.md` et commiter (`docs(brief): relecture, corrections et validation AAAA-MM-JJ`).
 5. **Diffusion :** `publication.json` détecte le fichier dans `valides/`, crée la page dans Notion `Briefs` et notifie sur Telegram. Bako met ensuite à jour la page Notion `Radar`.
